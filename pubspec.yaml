@@ -38,6 +38,7 @@ dependencies:
   http: ^1.6.0
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.14.1
   flutter_test:
     sdk: flutter
 
@@ -90,8 +91,6 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-dev_dependencies:
-  flutter_launcher_icons: ^0.14.1
 
 flutter_launcher_icons:
   android: true
