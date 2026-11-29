@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 
 class RailwayService {
   final String baseUrl;
-  RailwayService({this.baseUrl = 'https://REAL-DOMAIN.up.railway.app'});
+  RailwayService({this.baseUrl = 'https://web-production-2c4d2805.up.railway.app'});
 
   Future<dynamic> getDashboard() async {
     final res = await http.get(Uri.parse('$baseUrl/enterprise/dashboard'));
