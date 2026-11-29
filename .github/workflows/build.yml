@@ -20,55 +20,55 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
       - name: Generate launcher icons
-        python3 -c 'import pathlib, struct, zlib
-def read_png_rgba(p):
-    d = pathlib.Path(p).read_bytes()
-    assert d[:8] == b"\x89PNG\r\n\x1a\n"
-    pos, w, h, idat = 8, 0, 0, bytearray()
-    while pos < len(d):
-        ln = int.from_bytes(d[pos:pos+4], "big")
-        tag = d[pos+4:pos+8]
-        data = d[pos+8:pos+8+ln]
-        pos += 12 + ln
-        if tag == b"IHDR":
-            w, h, bd, ct = int.from_bytes(data[0:4], "big"), int.from_bytes(data[4:8], "big"), data[8], data[9]
-            assert bd == 8 and ct == 6
-        elif tag == b"IDAT":
-            idat.extend(data)
-        elif tag == b"IEND":
-            break
-    raw = zlib.decompress(bytes(idat))
-    stride = w * 4
-    out = bytearray(w * h * 4)
-    for y in range(h):
-        ft = raw[y * (stride + 1)]
-        assert ft == 0
-        out[y*stride:(y+1)*stride] = raw[y*(stride+1)+1:(y+1)*(stride+1)]
-    return w, h, bytes(out)
-def resize_nn(rgba, sw, sh, dw, dh):
-    out = bytearray(dw * dh * 4)
-    for y in range(dh):
-        sy = min(sh - 1, (y * sh) // dh)
-        for x in range(dw):
-            sx = min(sw - 1, (x * sw) // dw)
-            si = (sy * sw + sx) * 4
-            di = (y * dw + x) * 4
-            out[di:di+4] = rgba[si:si+4]
-    return bytes(out)
-def encode_png(w, h, rgba):
-    raw = bytearray()
-    for y in range(h):
-        raw.append(0)
-        raw.extend(rgba[y*w*4:(y+1)*w*4])
-    def chunk(tag, data):
-        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), level=6)) + chunk(b"IEND", b"")
-sw, sh, rgba = read_png_rgba("assets/icon/app_icon.png")
-for folder, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
-    d = pathlib.Path("android/app/src/main/res") / folder
-    if d.exists():
-        (d / "ic_launcher.png").write_bytes(encode_png(sz, sz, resize_nn(rgba, sw, sh, sz, sz)))
-'
+        run: |
+          import pathlib, struct, zlib
+          def read_png_rgba(p):
+          d = pathlib.Path(p).read_bytes()
+          assert d[:8] == b"\x89PNG\r\n\x1a\n"
+          pos, w, h, idat = 8, 0, 0, bytearray()
+          while pos < len(d):
+          ln = int.from_bytes(d[pos:pos+4], "big")
+          tag = d[pos+4:pos+8]
+          data = d[pos+8:pos+8+ln]
+          pos += 12 + ln
+          if tag == b"IHDR":
+          w, h, bd, ct = int.from_bytes(data[0:4], "big"), int.from_bytes(data[4:8], "big"), data[8], data[9]
+          assert bd == 8 and ct == 6
+          elif tag == b"IDAT":
+          idat.extend(data)
+          elif tag == b"IEND":
+          break
+          raw = zlib.decompress(bytes(idat))
+          stride = w * 4
+          out = bytearray(w * h * 4)
+          for y in range(h):
+          ft = raw[y * (stride + 1)]
+          assert ft == 0
+          out[y*stride:(y+1)*stride] = raw[y*(stride+1)+1:(y+1)*(stride+1)]
+          return w, h, bytes(out)
+          def resize_nn(rgba, sw, sh, dw, dh):
+          out = bytearray(dw * dh * 4)
+          for y in range(dh):
+          sy = min(sh - 1, (y * sh) // dh)
+          for x in range(dw):
+          sx = min(sw - 1, (x * sw) // dw)
+          si = (sy * sw + sx) * 4
+          di = (y * dw + x) * 4
+          out[di:di+4] = rgba[si:si+4]
+          return bytes(out)
+          def encode_png(w, h, rgba):
+          raw = bytearray()
+          for y in range(h):
+          raw.append(0)
+          raw.extend(rgba[y*w*4:(y+1)*w*4])
+          def chunk(tag, data):
+          return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+          return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), level=6)) + chunk(b"IEND", b"")
+          sw, sh, rgba = read_png_rgba("assets/icon/app_icon.png")
+          for folder, sz in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+          d = pathlib.Path("android/app/src/main/res") / folder
+          if d.exists():
+          (d / "ic_launcher.png").write_bytes(encode_png(sz, sz, resize_nn(rgba, sw, sh, sz, sz)))
       - name: Build APK
         run: flutter build apk --release
       - name: Build App Bundle (AAB)
