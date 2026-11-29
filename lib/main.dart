@@ -45,10 +45,150 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
   Map<String, dynamic> _data = {};
   String _rawText = "";
 
+  final TextEditingController _amountCtrl = TextEditingController(text: "250.25");
+  final TextEditingController _rateCtrl = TextEditingController(text: "18.0");
+  final TextEditingController _transferCtrl = TextEditingController(text: "250");
+  final TextEditingController _growthCtrl = TextEditingController(text: "15.0");
+  final TextEditingController _contractIdCtrl = TextEditingController(text: "CHRONOS-2076");
+
+  String _calcResult = "";
+  String _transferStatus = "";
+  String _forecastResult = "";
+  String _contractStatus = "";
+  double _fiberLoad = 0.42;
+
+  final List<String> _logs = [
+    "تم تهيئة محرك NovaLoom AI والكتلوج الكامل.",
+  ];
+
+  final List> _catalogModules = [
+    {
+      "id": "AetherOS Telemetry",
+      "title": "AetherOS Telemetry",
+      "desc": "قراءة حية للطلبات والمبيعات والإيرادات من الخادم.",
+      "tag": "كتلوج أساسي"
+    },
+    {
+      "id": "NLC Vault Engine",
+      "title": "NLC Vault Engine",
+      "desc": "إدارة رصيد NLC ومحاكاة التحويلات الفورية.",
+      "tag": "كتلوج أساسي"
+    },
+    {
+      "id": "Quantum Fiber Monitor",
+      "title": "Quantum Fiber Monitor",
+      "desc": "مراقبة حالة الإمداد الكمومي وكفاءة ألياف النانو.",
+      "tag": "كتلوج أساسي"
+    },
+    {
+      "id": "Enterprise Reports",
+      "title": "Enterprise Reports",
+      "desc": "مراجعة الاستجابة الخام ونقطة الاتصال للتشخيص.",
+      "tag": "كتلوج أساسي"
+    },
+    {
+      "id": "Predictive Revenue Forecaster",
+      "title": "Predictive Revenue Forecaster",
+      "desc": "تقدير المبيعات المستقبلية وفق معدل نمو مخصص.",
+      "tag": "مستقبلي 2076"
+    },
+    {
+      "id": "Chronos Smart Execution",
+      "title": "Chronos Smart Execution",
+      "desc": "محاكاة تنفيذ عقد ذكي وتسجيل حالته في السجل.",
+      "tag": "مستقبلي 2076"
+    },
+    {
+      "id": "Quantum Pulse Simulator",
+      "title": "Quantum Pulse Simulator",
+      "desc": "اختبار حمل الشبكة الكمومية وتنبيهات الاستقرار.",
+      "tag": "مستقبلي 2076"
+    },
+  ];
+
+  late final Set<String> _enabledModules = {
+    "AetherOS Telemetry",
+    "NLC Vault Engine",
+    "Quantum Fiber Monitor",
+    "Enterprise Reports",
+    "Predictive Revenue Forecaster",
+  };
+
   @override
   void initState() {
     super.initState();
+    _recalculate();
+    _runForecast();
     _fetchTelemetry();
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _rateCtrl.dispose();
+    _transferCtrl.dispose();
+    _growthCtrl.dispose();
+    _contractIdCtrl.dispose();
+    super.dispose();
+  }
+
+  void _addLog(String msg) {
+    final now = TimeOfDay.now().format(context);
+    _logs.insert(0, "[$now] $msg");
+    if (_logs.length > 30) {
+      _logs.removeLast();
+    }
+  }
+
+  String _val(String key, String fallback) {
+    final v = _data[key];
+    return v == null ? fallback : v.toString();
+  }
+
+  void _recalculate() {
+    final amount = double.tryParse(_amountCtrl.text.trim()) ?? 0.0;
+    final rate = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;
+    final net = amount * (rate / 100.0);
+    setState(() {
+      _calcResult = "الإيراد التقديري (${rate.toStringAsFixed(1)}%): ${net.toStringAsFixed(2)}";
+      _addLog("حساب إيراد بقيمة ${amount.toStringAsFixed(2)} بنسبة ${rate.toStringAsFixed(1)}%");
+    });
+  }
+
+  void _simulateTransfer() {
+    final wallet = double.tryParse(_val("user_wallet_nlc", "10000.0")) ?? 10000.0;
+    final sendAmt = double.tryParse(_transferCtrl.text.trim()) ?? 0.0;
+    if (sendAmt <= 0) {
+      setState(() => _transferStatus = "أدخل مبلغاً أكبر من صفر.");
+      return;
+    }
+    if (sendAmt > wallet) {
+      setState(() => _transferStatus = "المبلغ أكبر من رصيد المحفظة الحالي ($wallet NLC).");
+      return;
+    }
+    final rem = wallet - sendAmt;
+    setState(() {
+      _transferStatus = "محاكاة ناجحة: خصم ${sendAmt.toStringAsFixed(1)} NLC | المتبقي: ${rem.toStringAsFixed(1)} NLC";
+      _addLog("محاكاة تحويل ${sendAmt.toStringAsFixed(1)} NLC");
+    });
+  }
+
+  void _runForecast() {
+    final gross = double.tryParse(_val("gross_sales_volume", "250.25")) ?? 250.25;
+    final growth = double.tryParse(_growthCtrl.text.trim()) ?? 15.0;
+    final projected = gross * (1 + (growth / 100.0));
+    setState(() {
+      _forecastResult = "المبيعات المتوقعة بنمو ${growth.toStringAsFixed(1)}%: ${projected.toStringAsFixed(2)}";
+      _addLog("تحديث التنبؤ المالي بمعدل نمو ${growth.toStringAsFixed(1)}%");
+    });
+  }
+
+  void _executeContractSim() {
+    final id = _contractIdCtrl.text.trim().isEmpty ? "CHRONOS-2076" : _contractIdCtrl.text.trim();
+    setState(() {
+      _contractStatus = "تمت محاكاة العقد [$id] بنجاح — حالة التنفيذ: Verified";
+      _addLog("تنفيذ محاكاة العقد الذكي: $id");
+    });
   }
 
   Future<void> _fetchTelemetry() async {
@@ -72,6 +212,9 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
         } catch (_) {
           _data = {"raw": res.body};
         }
+        if (mounted) {
+          setState(() => _addLog("تم تحديث البيانات الحية من الخادم بنجاح."));
+        }
       } else {
         _error = "HTTP ${res.statusCode}: تعذّر قراءة البيانات من الخادم";
       }
@@ -79,23 +222,17 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
       _error = "$e";
     } finally {
       if (mounted) {
-        setState(() {
-          _loading = false;
-        });
+        setState(() => _loading = false);
       }
     }
-  }
-
-  String _val(String key, String fallback) {
-    final v = _data[key];
-    return v == null ? fallback : v.toString();
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       _buildDashboardTab(),
-      _buildFeaturesTab(),
+      _buildCatalogTab(),
+      _buildFutureLabTab(),
       _buildSystemTab(),
     ];
 
@@ -108,10 +245,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
             children: [
               Icon(Icons.auto_awesome, color: Color(0xFF38BDF8)),
               SizedBox(width: 8),
-              Text(
-                "NovaLoom AI",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
-              ),
+              Text("NovaLoom AI", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
             ],
           ),
           actions: [
@@ -135,9 +269,14 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
               label: "الرئيسية",
             ),
             NavigationDestination(
-              icon: Icon(Icons.bolt_outlined),
-              selectedIcon: Icon(Icons.bolt),
-              label: "الميزات",
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view),
+              label: "الكتلوج",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.science_outlined),
+              selectedIcon: Icon(Icons.science),
+              label: "مختبر 2076",
             ),
             NavigationDestination(
               icon: Icon(Icons.dns_outlined),
@@ -164,10 +303,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
                 children: [
                   const Icon(Icons.wifi_off, color: Colors.amber, size: 40),
                   const SizedBox(height: 10),
-                  const Text(
-                    "تعذّر الاتصال بالخادم",
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                  ),
+                  const Text("تعذّر الاتصال بالخادم", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(_error!, textAlign: TextAlign.center),
                   const SizedBox(height: 14),
@@ -193,66 +329,38 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1D4ED8), Color(0xFF7E22CE)],
-              ),
+              gradient: const LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF7E22CE)]),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "مرحباً بك في NovaLoom AI",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+                const Text("NovaLoom AI • AetherOS 2076", style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
-                const Text(
-                  "متابعة حية للطلبات، حجم المبيعات، الإيرادات، والمحفظة الرقمية.",
-                  style: TextStyle(fontSize: 13),
-                ),
-                const SizedBox(height: 12),
+                const Text("منظومة المتابعة الحية، الكتلوج الكامل، والمحاكاة المستقبلية."),
+                const SizedBox(height: 10),
                 Text(
                   "حالة الإمداد الكمومي: ${_val('quantum_supply_alert', 'نشط')}",
                   style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "الوحدات المفعّلة في الكتلوج: ${_enabledModules.length} / ${_catalogModules.length}",
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 14),
-          _metricCard(
-            title: "إجمالي الطلبات",
-            value: _val("total_orders", "0"),
-            icon: Icons.shopping_bag_outlined,
-            accent: const Color(0xFF38BDF8),
-          ),
-          _metricCard(
-            title: "حجم المبيعات الإجمالي",
-            value: _val("gross_sales_volume", "0.0"),
-            icon: Icons.trending_up,
-            accent: const Color(0xFF22C55E),
-          ),
-          _metricCard(
-            title: "صافي إيرادات التطبيق",
-            value: _val("net_app_revenue", "0.0"),
-            icon: Icons.account_balance_wallet_outlined,
-            accent: const Color(0xFFA855F7),
-          ),
-          _metricCard(
-            title: "رصيد المحفظة (NLC)",
-            value: _val("user_wallet_nlc", "0.0"),
-            icon: Icons.token_outlined,
-            accent: const Color(0xFFF59E0B),
-          ),
+          _metricCard("إجمالي الطلبات", _val("total_orders", "0"), Icons.shopping_bag_outlined, const Color(0xFF38BDF8)),
+          _metricCard("حجم المبيعات الإجمالي", _val("gross_sales_volume", "0.0"), Icons.trending_up, const Color(0xFF22C55E)),
+          _metricCard("صافي إيرادات التطبيق", _val("net_app_revenue", "0.0"), Icons.account_balance_wallet_outlined, const Color(0xFFA855F7)),
+          _metricCard("رصيد المحفظة (NLC)", _val("user_wallet_nlc", "0.0"), Icons.token_outlined, const Color(0xFFF59E0B)),
         ],
       ),
     );
   }
 
-  Widget _metricCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color accent,
-  }) {
+  Widget _metricCard(String title, String value, IconData icon, Color accent) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: const Color(0xFF11162F),
@@ -263,37 +371,213 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
           child: Icon(icon, color: accent),
         ),
         title: Text(title, style: const TextStyle(fontSize: 14, color: Colors.white70)),
-        subtitle: Text(
-          value,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
+        subtitle: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
       ),
     );
   }
 
-  Widget _buildFeaturesTab() {
-    final features = [
-      ("لوحة تحكم المؤسسات المباشرة", "قراءة فورية للطلبات والإيرادات من الخادم السحابي.", Icons.analytics),
-      ("مراقبة ألياف النانو والإمداد", "متابعة استقرار الإمداد وكفاءة التشغيل لحظة بلحظة.", Icons.precision_manufacturing),
-      ("محفظة رصيد NLC الذكية", "عرض رصيد المحفظة وتهيئة العمليات المالية المستقبلية.", Icons.account_balance),
-      ("هوية بصرية مخصصة", "أيقونة NovaLoom AI جاهزة للتوليد والدمج داخل الحزمة.", Icons.palette),
-    ];
-
-    return ListView.builder(
+  Widget _buildCatalogTab() {
+    return ListView(
       padding: const EdgeInsets.all(16),
-      itemCount: features.length,
-      itemBuilder: (context, i) {
-        final f = features[i];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
+      children: [
+        const Text("كتلوج الوحدات والميزات الكامل", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        ..._catalogModules.map((m) {
+          final id = m["id"]!;
+          final active = _enabledModules.contains(id);
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            color: const Color(0xFF11162F),
+            child: SwitchListTile(
+              title: Text(m["title"]!, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text("${m["desc"]!}
+[${m["tag"]!}]"),
+              isThreeLine: true,
+              value: active,
+              onChanged: (val) {
+                setState(() {
+                  if (val) {
+                    _enabledModules.add(id);
+                    _addLog("تفعيل وحدة الكتلوج: $id");
+                  } else {
+                    _enabledModules.remove(id);
+                    _addLog("إيقاف وحدة الكتلوج: $id");
+                  }
+                });
+              },
+            ),
+          );
+        }),
+        const SizedBox(height: 8),
+        Card(
           color: const Color(0xFF11162F),
-          child: ListTile(
-            leading: Icon(f.$3, color: const Color(0xFF38BDF8)),
-            title: Text(f.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(f.$2),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("حاسبة الإيرادات والعمولات", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _amountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: "قيمة المبيعات", border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _rateCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: "نسبة العمولة (%)", border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _recalculate,
+                  icon: const Icon(Icons.calculate),
+                  label: const Text("احسب الإيراد"),
+                ),
+                if (_calcResult.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_calcResult, style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: const Color(0xFF11162F),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("محاكاة تحويل رصيد NLC", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _transferCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: "قيمة التحويل (NLC)", border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _simulateTransfer,
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text("اختبار التحويل"),
+                ),
+                if (_transferStatus.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_transferStatus, style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFutureLabTab() {
+    final loadPercent = (_fiberLoad * 100).round();
+    final stability = loadPercent > 80 ? "تحذير: ضغط مرتفع" : "مستقر وكفاءة عالية";
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          color: const Color(0xFF11162F),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("مُحلل التنبؤ المالي والمبيعات", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _growthCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: "نسبة النمو المتوقعة (%)", border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _runForecast,
+                  icon: const Icon(Icons.auto_graph),
+                  label: const Text("تحديث التنبؤ"),
+                ),
+                if (_forecastResult.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_forecastResult, style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: const Color(0xFF11162F),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("محاكي نبض الإمداد الكمومي", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text("حمل الألياف: $loadPercent% — $stability", style: const TextStyle(color: Colors.white70)),
+                Slider(
+                  value: _fiberLoad,
+                  onChanged: (v) => setState(() => _fiberLoad = v),
+                  onChangeEnd: (v) => setState(() => _addLog("ضبط حمل الألياف الكمومية إلى ${(v * 100).round()}%")),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: const Color(0xFF11162F),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("محاكي العقود الذكية (Chronos)", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _contractIdCtrl,
+                  decoration: const InputDecoration(labelText: "معرّف العقد", border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _executeContractSim,
+                  icon: const Icon(Icons.verified_user),
+                  label: const Text("محاكاة التنفيذ"),
+                ),
+                if (_contractStatus.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_contractStatus, style: const TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: const Color(0xFF11162F),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("سجل العمليات المباشر", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                ..._logs.take(8).map((item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text("• $item", style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
