@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 void main() {
@@ -55,10 +56,11 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
   String _transferStatus = "";
   String _forecastResult = "";
   String _contractStatus = "";
+  String _copyBanner = "";
   double _fiberLoad = 0.42;
 
   final List<String> _logs = [
-    "تم تهيئة محرك NovaLoom AI والكتلوج الكامل.",
+    "تم تهيئة محرك NovaLoom AI والكتلوج الكامل ومختبر 2076.",
   ];
 
   final List> _catalogModules = [
@@ -104,14 +106,22 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
       "desc": "اختبار حمل الشبكة الكمومية وتنبيهات الاستقرار.",
       "tag": "مستقبلي 2076"
     },
+    {
+      "id": "Scenario Presets Engine",
+      "title": "Scenario Presets Engine",
+      "desc": "تطبيق سيناريوهات نمو سريعة (+10%، +25%، +50%).",
+      "tag": "إضافة مقترحة"
+    },
+    {
+      "id": "Session Summary Exporter",
+      "title": "Session Summary Exporter",
+      "desc": "نسخ ملخص الحالة والعمليات الأخيرة للحافظة.",
+      "tag": "إضافة مقترحة"
+    },
   ];
 
   late final Set<String> _enabledModules = {
-    "AetherOS Telemetry",
-    "NLC Vault Engine",
-    "Quantum Fiber Monitor",
-    "Enterprise Reports",
-    "Predictive Revenue Forecaster",
+    for (final item in _catalogModules) item["id"]!,
   };
 
   @override
@@ -135,7 +145,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
   void _addLog(String msg) {
     final now = TimeOfDay.now().format(context);
     _logs.insert(0, "[$now] $msg");
-    if (_logs.length > 30) {
+    if (_logs.length > 40) {
       _logs.removeLast();
     }
   }
@@ -173,7 +183,10 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
     });
   }
 
-  void _runForecast() {
+  void _runForecast([double? presetGrowth]) {
+    if (presetGrowth != null) {
+      _growthCtrl.text = presetGrowth.toStringAsFixed(1);
+    }
     final gross = double.tryParse(_val("gross_sales_volume", "250.25")) ?? 250.25;
     final growth = double.tryParse(_growthCtrl.text.trim()) ?? 15.0;
     final projected = gross * (1 + (growth / 100.0));
@@ -189,6 +202,27 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
       _contractStatus = "تمت محاكاة العقد [$id] بنجاح — حالة التنفيذ: Verified";
       _addLog("تنفيذ محاكاة العقد الذكي: $id");
     });
+  }
+
+  Future<void> _copySummary() async {
+    final summary = [
+      "NovaLoom AI • AetherOS 2076",
+      "الطلبات: ${_val('total_orders', '0')}",
+      "المبيعات الإجمالية: ${_val('gross_sales_volume', '0.0')}",
+      "صافي الإيرادات: ${_val('net_app_revenue', '0.0')}",
+      "رصيد NLC: ${_val('user_wallet_nlc', '0.0')}",
+      "الإمداد الكمومي: ${_val('quantum_supply_alert', 'نشط')}",
+      "الوحدات المفعّلة: ${_enabledModules.length}/${_catalogModules.length}",
+      "آخر عملية: ${_logs.isNotEmpty ? _logs.first : 'لا يوجد'}",
+    ].join("
+");
+    await Clipboard.setData(ClipboardData(text: summary));
+    if (mounted) {
+      setState(() {
+        _copyBanner = "تم نسخ ملخص الحالة والعمليات إلى الحافظة.";
+        _addLog("نسخ ملخص الجلسة إلى الحافظة.");
+      });
+    }
   }
 
   Future<void> _fetchTelemetry() async {
@@ -344,7 +378,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  "الوحدات المفعّلة في الكتلوج: ${_enabledModules.length} / ${_catalogModules.length}",
+                  "الوحدات المفعّلة: ${_enabledModules.length} / ${_catalogModules.length}",
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
               ],
@@ -355,6 +389,28 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
           _metricCard("حجم المبيعات الإجمالي", _val("gross_sales_volume", "0.0"), Icons.trending_up, const Color(0xFF22C55E)),
           _metricCard("صافي إيرادات التطبيق", _val("net_app_revenue", "0.0"), Icons.account_balance_wallet_outlined, const Color(0xFFA855F7)),
           _metricCard("رصيد المحفظة (NLC)", _val("user_wallet_nlc", "0.0"), Icons.token_outlined, const Color(0xFFF59E0B)),
+          Card(
+            color: const Color(0xFF11162F),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("ملخص الجلسة والعمليات", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _copySummary,
+                    icon: const Icon(Icons.copy),
+                    label: const Text("نسخ ملخص الحالة"),
+                  ),
+                  if (_copyBanner.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(_copyBanner, style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -491,6 +547,15 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text("مُحلل التنبؤ المالي والمبيعات", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ActionChip(label: const Text("+10%"), onPressed: () => _runForecast(10.0)),
+                    ActionChip(label: const Text("+25%"), onPressed: () => _runForecast(25.0)),
+                    ActionChip(label: const Text("+50%"), onPressed: () => _runForecast(50.0)),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _growthCtrl,
@@ -499,7 +564,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
                 ),
                 const SizedBox(height: 10),
                 FilledButton.icon(
-                  onPressed: _runForecast,
+                  onPressed: () => _runForecast(),
                   icon: const Icon(Icons.auto_graph),
                   label: const Text("تحديث التنبؤ"),
                 ),
@@ -569,7 +634,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
               children: [
                 const Text("سجل العمليات المباشر", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                ..._logs.take(8).map((item) => Padding(
+                ..._logs.take(10).map((item) => Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text("• $item", style: const TextStyle(fontSize: 12, color: Colors.white70)),
                     )),
