@@ -59,11 +59,11 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
   String _copyBanner = "";
   double _fiberLoad = 0.42;
 
-  final List<String> _logs = [
+  final List<Map<String, String>> _catalogModules = [
     "تم تهيئة محرك NovaLoom AI والكتلوج الكامل ومختبر 2076.",
   ];
 
-  final List> _catalogModules = [
+  final List<Map<String, String>> _catalogModules = [
     {
       "id": "AetherOS Telemetry",
       "title": "AetherOS Telemetry",
