@@ -214,7 +214,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
       "الإمداد الكمومي: ${_val('quantum_supply_alert', 'نشط')}",
       "الوحدات المفعّلة: ${_enabledModules.length}/${_catalogModules.length}",
       "آخر عملية: ${_logs.isNotEmpty ? _logs.first : 'لا يوجد'}",
-    ].join("\\n");
+    ].join("\n");
     await Clipboard.setData(ClipboardData(text: summary));
     if (mounted) {
       setState(() {
@@ -445,7 +445,7 @@ class _NovaLoomHomeScreenState extends State<NovaLoomHomeScreen> {
             color: const Color(0xFF11162F),
             child: SwitchListTile(
               title: Text(m["title"]!, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text("${m["desc"]!}\\n[${m["tag"]!}]"),
+              subtitle: Text("${m["desc"]!}\n[${m["tag"]!}]"),
               isThreeLine: true,
               value: active,
               onChanged: (val) {
